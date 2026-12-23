@@ -8,6 +8,11 @@ from pathlib import Path
 
 from mcblockdata.generator import build_version, write_checksums, write_diff
 from mcblockdata.jars import download_client_jar, download_server_jar
+from mcblockdata.sidecar import (
+    SUPPORTED_VERSIONS,
+    build_sidecar_from_file,
+    build_sidecars_for_directory,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -31,9 +36,58 @@ def main(argv: list[str] | None = None) -> int:
         metavar="版=PATH",
         help="--allで版ごとのJavaを指定（複数指定可）",
     )
+
+    sidecar_cmd = commands.add_parser(
+        "sidecar", help="v1 blockdata JSON から v2 サイドカーJSONを生成する"
+    )
+    sidecar_source = sidecar_cmd.add_mutually_exclusive_group(required=True)
+    sidecar_source.add_argument(
+        "--blockdata", type=Path, help="単版の v1 blockdata-<ver>.json パス"
+    )
+    sidecar_source.add_argument(
+        "--blockdata-dir",
+        type=Path,
+        help="全4版の v1 blockdata-<ver>.json が置かれたディレクトリ",
+    )
+    sidecar_cmd.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("dist"),
+        help="出力先ディレクトリ（既定: dist）",
+    )
+    sidecar_cmd.add_argument(
+        "--version",
+        action="append",
+        dest="versions",
+        default=[],
+        help="--blockdata-dir 時の対象版（省略時は全4版）",
+    )
     args = parser.parse_args(argv)
 
     try:
+        if args.command == "sidecar":
+            if args.blockdata is not None:
+                sidecar, output_path = build_sidecar_from_file(
+                    args.blockdata, output_dir=args.output_dir
+                )
+                print(
+                    f"{output_path} を生成しました"
+                    f"（{len(sidecar['blocks'])} blocks）"
+                )
+            else:
+                target_versions = tuple(args.versions) if args.versions else SUPPORTED_VERSIONS
+                results = build_sidecars_for_directory(
+                    args.blockdata_dir,
+                    output_dir=args.output_dir,
+                    versions=target_versions,
+                )
+                for _, (sidecar, output_path) in results.items():
+                    print(
+                        f"{output_path} を生成しました"
+                        f"（{len(sidecar['blocks'])} blocks）"
+                    )
+            return 0
+
         if args.all:
             if args.server_jar or args.client_jar:
                 raise ValueError("--allでは版ごとのjar指定は使えません。公式jarを取得します")
