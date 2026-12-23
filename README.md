@@ -48,6 +48,16 @@ mc-blueprint は blockdata JSON をリリースから取得し、`SHA256SUMS` �
 
 開発時の確認は `ruff check .` と `pytest` で行います。
 
+### v2 サイドカー生成
+
+既存の v1 `blockdata-<ver>.json` を変更せず、v2 向けの独立支持面・生存条件・物理フラグ・世界観タグを `blockdata-v2-sidecar-<ver>.json` として生成できます。
+
+```powershell
+python -m mcblockdata sidecar --blockdata-dir <v1 blockdata配置ディレクトリ> --output-dir dist
+```
+
+生成時に `src/mcblockdata/blockdata-v2-sidecar.schema.json` によるスキーマ検証と `baseBlockdataSha256` 照合を実行します。
+
 ## 提供するデータ
 
 - ブロックの一覧・状態・既定値（Mojang 公式データジェネレーターの reports から生成）
